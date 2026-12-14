@@ -25,3 +25,12 @@ __pycache__/
 src/*.egg-info/
 .venv/
 .vscode/
+
+# mybasis: keep real config, raw exports and results off GitHub
+private/
+/*.ini
+!/mypy.ini
+/*.ods
+/*.csv
+mybasis/**/*.csv
+!mybasis/tests/**/*.csv

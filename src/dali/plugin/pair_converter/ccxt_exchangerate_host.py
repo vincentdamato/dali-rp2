@@ -32,8 +32,8 @@ from dali.historical_bar import HistoricalBar
 from dali.logger import LOGGER
 
 # exchangerates.host urls
-_EXCHANGE_BASE_URL: str = "http://api.exchangerate.host/historical"
-_EXCHANGE_SYMBOLS_URL: str = "http://api.exchangerate.host/list"
+_EXCHANGE_BASE_URL: str = "https://api.exchangerate.host/historical"
+_EXCHANGE_SYMBOLS_URL: str = "https://api.exchangerate.host/list"
 
 _DAYS_IN_SECONDS: int = 86400
 _FIAT_EXCHANGE: str = "exchangerate.host"
