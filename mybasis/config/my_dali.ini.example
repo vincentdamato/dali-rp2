@@ -1,0 +1,39 @@
+# DaLI config for Vincent's crypto. Copy to private/my.ini and edit there:
+#   cp mybasis/config/my_dali.ini.example private/my.ini
+# private/ is ignored by git, so your real paths and data never get committed.
+# No API keys are needed: every source below reads a CSV you export yourself.
+#
+# What this is for: an RP2 cross-check only. RP2 pools each coin across all
+# wallets, which is not valid for 2025+ US filing (see mybasis/README.md).
+# The per-wallet numbers come from mybasis/tools/perwallet.py.
+
+# Coinbase: the REST plugin cannot work (Coinbase expired legacy keys in Feb 2025).
+# Export "Transaction history" CSV, then convert it:
+#   python -I mybasis/tools/coinbase_to_manual.py private/raw/coinbase.csv --holder Vincent --prefix coinbase
+[dali.plugin.input.csv.manual coinbase]
+in_csv_file = private/manual/coinbase_in.csv
+out_csv_file = private/manual/coinbase_out.csv
+intra_csv_file = private/manual/coinbase_intra.csv
+
+# Ledger: DaLI reads the Ledger Live operations export directly.
+# One section per export file (Ledger Live > Accounts > Export operations).
+[dali.plugin.input.csv.ledger main]
+account_holder = Vincent
+account_nickname = Ledger
+csv_file = private/raw/ledgerlive-operations.csv
+
+# Anything else (another exchange, a gift, an opening balance): fill these by hand.
+# Column order is in mybasis/README.md. Delete this section if you don't need it.
+[dali.plugin.input.csv.manual other]
+in_csv_file = private/manual/other_in.csv
+out_csv_file = private/manual/other_out.csv
+intra_csv_file = private/manual/other_intra.csv
+
+# Prices for rows that lack them. Public market data, no key.
+[dali.plugin.pair_converter.ccxt]
+historical_price_type = nearest
+default_exchange = Kraken
+
+# Optional: force a row's meaning when DaLI can't tell (e.g. a send that was a gift).
+# [transaction_hints]
+# <unique_id> = out:GIFT:birthday gift to sister

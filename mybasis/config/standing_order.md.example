@@ -1,0 +1,25 @@
+# Standing order for specific identification (copy to private/standing_order.md)
+
+Keep this in your own private records. Notice 2025-7, extended through
+Dec 31, 2026 by Notice 2026-20, lets you identify units held at a broker
+(e.g. Coinbase) in your own books, or record a standing order there, as long as
+it is recorded **no later than the date and time of the sale**. It does not
+reach back to sales made before it was recorded.
+
+- Taxpayer: Vincent Damato
+- Recorded on (date and time, your time zone): ____________________
+- Applies to: every wallet and exchange account I hold digital assets in,
+  including Coinbase and each Ledger account
+- Method: when I sell, exchange or transfer units of a digital asset from a
+  wallet or account, the units treated as disposed of are the units **in that
+  same wallet or account** with the highest cost basis (HIFO). Ties go to the
+  earliest acquired.
+- Effective for all dispositions on or after the date and time above, until I
+  record a new order.
+
+Signed (your initials): ______
+
+Notes for yourself:
+- Your broker's 1099-DA may still show FIFO. If your own records differ, keep
+  this page and the perwallet.py output with your tax file.
+- Check with your tax preparer before relying on this for a large harvest.
