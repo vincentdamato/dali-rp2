@@ -40,8 +40,10 @@ mkdir -p private/raw private/manual private/output
    the date and time, keep it.
 4. **Run the per-wallet engine:**
    ```bash
-   python -I mybasis/tools/perwallet.py --method hifo --year 2026 --fetch-prices
+   python -I mybasis/tools/perwallet.py --method hifo --method-from 2026-12-14T22:50:00-06:00 --year 2026 --fetch-prices
    ```
+   Put the date and time you recorded your standing order in `--method-from`.
+   Sales before it use FIFO, since a method only counts from when it's written down.
    `--fetch-prices` reads today's spot prices from Coinbase's public price API
    (no key). Leave it off and use `--price BTC=95000` or `--prices private/prices.csv`
    if you prefer. Outputs in `private/output/`:

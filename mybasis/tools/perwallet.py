@@ -108,6 +108,7 @@ class Event:
 class Engine:
     method: str = "hifo"
     transfer_fee: str = "dispose"  # or "carry"
+    method_from: Optional[datetime] = None  # before this time, FIFO applies (no recorded order yet)
     year: int = 2026
     lots: Dict[Tuple[str, str], List[Lot]] = field(default_factory=lambda: defaultdict(list))
     realized: List[dict] = field(default_factory=list)
@@ -115,10 +116,16 @@ class Engine:
     review: List[str] = field(default_factory=list)
 
     # ---- lot selection -------------------------------------------------
-    def _ordered(self, queue: List[Lot]) -> List[Lot]:
-        if self.method == "fifo":
+    def method_at(self, when: Optional[datetime]) -> str:
+        if self.method_from and when and when < self.method_from:
+            return "fifo"
+        return self.method
+
+    def _ordered(self, queue: List[Lot], when: Optional[datetime] = None) -> List[Lot]:
+        method = self.method_at(when)
+        if method == "fifo":
             return sorted(queue, key=lambda l: l.acquired)
-        if self.method == "lifo":
+        if method == "lifo":
             return sorted(queue, key=lambda l: l.acquired, reverse=True)
         return sorted(queue, key=lambda l: (-l.unit_cost, l.acquired))  # hifo
 
@@ -126,7 +133,7 @@ class Engine:
         queue = self.lots[(wallet, asset)]
         slices: List[Slice] = []
         remaining = qty
-        for lot in self._ordered(queue):
+        for lot in self._ordered(queue, when):
             if remaining <= 0:
                 break
             if lot.acquired > when:
@@ -321,8 +328,9 @@ def load_prices(path: Optional[Path], inline: List[str], fetch: bool, assets: Li
 
 # ---- run ------------------------------------------------------------------------
 def run(manual: ManualSet, out_dir: Path, method: str, year: int, transfer_fee: str,
-        opening: Optional[Path], start: Optional[datetime], prices_args) -> Engine:
-    engine = Engine(method=method, transfer_fee=transfer_fee, year=year)
+        opening: Optional[Path], start: Optional[datetime], prices_args,
+        method_from: Optional[datetime] = None) -> Engine:
+    engine = Engine(method=method, transfer_fee=transfer_fee, year=year, method_from=method_from)
     engine.review.extend(manual.review)
     if opening:
         load_opening(opening, engine)
@@ -445,7 +453,8 @@ def write_outputs(engine: Engine, out_dir: Path, prices_args) -> None:
     st = sum((r["gain"] for r in realized if r["term"] == "ST"), ZERO)
     lt = sum((r["gain"] for r in realized if r["term"] == "LT"), ZERO)
     inc = sum((i["fmv"] for i in income), ZERO)
-    print(f"Method {engine.method.upper()}, per wallet, tax year {year}")
+    since = f" from {engine.method_from.isoformat()} (FIFO before)" if engine.method_from else ""
+    print(f"Method {engine.method.upper()}{since}, per wallet, tax year {year}")
     print(f"  Realized short-term: {money(st)}   long-term: {money(lt)}   ({len(realized)} lot slices)")
     print(f"  Ordinary income (rewards/staking): {money(inc)}")
     unpriced = [a for a in assets if a not in prices]
@@ -462,6 +471,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--out-dir", type=Path, default=Path("private/output"))
     parser.add_argument("--method", choices=METHODS, default="hifo")
     parser.add_argument("--year", type=int, default=2026)
+    parser.add_argument("--method-from", help="date and time your standing order was recorded, e.g. "
+                        "2026-12-14T22:50:00-06:00; sales before it use FIFO")
     parser.add_argument("--transfer-fee", choices=("dispose", "carry"), default="dispose",
                         help="network fee on a move between your own wallets: dispose of the fee units at "
                              "fair value (default) or carry their basis onto the units received")
@@ -484,7 +495,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                                   args.manual_dir / f"{prefix}_intra.csv"))
     start = parse_ts(args.start + ("T00:00:00+00:00" if len(args.start) == 10 else "")) if args.start else None
     run(manual, args.out_dir, args.method, args.year, args.transfer_fee, args.opening_lots, start,
-        {"file": args.prices, "inline": args.price, "fetch": args.fetch_prices})
+        {"file": args.prices, "inline": args.price, "fetch": args.fetch_prices},
+        parse_ts(args.method_from) if args.method_from else None)
     return 0
 
 

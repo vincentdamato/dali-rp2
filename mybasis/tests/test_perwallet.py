@@ -27,7 +27,7 @@ def sell(uid, ts, qty, usd, wallet="Coinbase", asset="BTC"):
 def go(manual, method="hifo", **kw):
     out = Path(tempfile.mkdtemp())
     engine = run(manual, out, method, 2026, kw.get("fee", "dispose"), None, None,
-                 {"file": None, "inline": kw.get("prices", []), "fetch": False})
+                 {"file": None, "inline": kw.get("prices", []), "fetch": False}, kw.get("since"))
     return engine, out
 
 
@@ -51,6 +51,13 @@ class EngineTests(unittest.TestCase):
         e, _ = go(self.m, "hifo")
         self.assertEqual(self.gain(e), D(-20000))
         self.assertEqual(e.realized[0]["term"], "ST")
+
+    def test_fifo_before_standing_order(self):
+        from perwallet import parse_ts
+        e, _ = go(self.m, "hifo", since=parse_ts("2026-12-14T22:50:00-06:00"))
+        self.assertEqual(self.gain(e), D(40000))  # March sale predates the order, so FIFO
+        e, _ = go(self.m, "hifo", since=parse_ts("2026-01-01T00:00:00Z"))
+        self.assertEqual(self.gain(e), D(-20000))
 
     def test_lifo_sells_newest(self):
         e, _ = go(self.m, "lifo")
